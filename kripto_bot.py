@@ -872,7 +872,7 @@ KLAVYE = "UYGULAMA"   # yaz(..., klavye=KLAVYE) → mesaja güncel verili uygula
 KLAVYEYI_KALDIR = {"remove_keyboard": True}
 AYAR = {"hs": "dengeli", "zl": GUNLUK_ZARAR_LIMITI, "bil": ISLEM_BILDIRIMI, "oz": OZET_ARALIGI_SAAT, "zd": 0,
         "bs": 1, "fit": 1, "gec": 1, "lik": 1, "tey": 1, "pot": 1, "rej": 1, "st_m": 1, "st_g": 1, "st_d": 1,
-        "cm": "takip", "tm": 100, "mb": 1, "sv": 3, "hzt": 1, "kov": 1}
+        "cm": "takip", "tm": 100, "mb": 0, "sv": 4, "hzt": 1, "kov": 1}
 ELENEN = {"tarih": None, "fit": 0, "gec": 0, "lik": 0, "tey": 0, "pot": 0, "rej": 0, "mb": 0, "kov": 0}    # bugün filtrelere takılan sinyal sayısı
 son_radar = []
 son_tarama_ts = 0
@@ -987,6 +987,8 @@ def durumu_yukle():
             AYAR.update(cm="takip", mb=1)
         if kayitli.get("sv", 0) < 3:            # sabit %1 takip mesafesi (tüm stratejiler aynı kural)
             AYAR.update(tm=100, sv=3)
+        if AYAR.get("sv", 0) < 4:            # 28.11: daha fazla veri için momentum yatay piyasada da alır (düşüşte 'rej' yine durdurur)
+            AYAR.update(mb=0, sv=4)
         GUN.update(veri.get("gun", {}))
         MAKS_BEKLEME_DK = veri.get("sure", MAKS_BEKLEME_DK)
         hassasiyet_uygula(AYAR.get("hs", "dengeli"))
@@ -1575,13 +1577,14 @@ def telegrami_dinle(bekle):
 #   🧱 Grid       : BTC/ETH'de merdiven gibi limit alış-satış emirleri; her basamak turunda küçük kâr
 #   🎣 Dipten alım: büyük coinlerde aşırı düşüşte limit emirle alır, ortalamaya dönüşte satar
 # Ortak koruma — piyasa rejimi: BTC ve genel piyasa düşüşteyse hiçbir strateji yeni alım yapmaz.
-GRID_COINLER = ["BTC", "ETH"]
+GRID_COINLER = ["BTC", "ETH", "SOL", "XRP"]   # 28.11: daha fazla dolum/veri için SOL ve XRP eklendi
 GRID_SEVIYE = 5              # her coin için merkezin altında 5 alış basamağı
 GRID_ARALIK_MIN = 0.85       # basamak aralığı en az %0,85 (2 × %0,10 komisyon sonrası ~%0,65 net)
 GRID_ARALIK_MAX = 2.0
 GRID_BEKLEME_DK = 60         # grid stop olursa bu kadar bekler, sonra yeni fiyattan yeniden kurar
 GRID_DUSUSTE_KAPAT = False   # piyasa düşüşe geçince elde kalan grid basamaklarını hemen kapat
-DIP_COINLER = ["BTC", "ETH", "SOL", "BNB", "XRP", "AVAX", "DOGE", "ADA", "LINK", "TRX"]
+DIP_COINLER = ["BTC", "ETH", "SOL", "BNB", "XRP", "AVAX", "DOGE", "ADA", "LINK", "TRX",
+               "PEPE", "SUI", "NEAR", "FET", "ENA", "SEI", "DOT", "LTC", "AAVE", "UNI"]   # 28.11: 10 → 20 likit coin (daha fazla veri)
 DIP_Z = 2.2                  # fiyat 60 dk ortalamasının 2,2 standart sapma altına inerse aşırı düşüş sayılır
 DIP_MAKS_POZ = 2
 DIP_STOP = 1.0               # eskiden %1,5 stop / %0,7 hedef idi: kazanç kayıptan küçüktü

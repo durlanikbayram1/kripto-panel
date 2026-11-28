@@ -306,7 +306,7 @@ function seviyeHTML(o){
     <div class="${d>0?"up":d<0?"dn":""}" style="border-color:var(--ln)"><span>GİRİŞ</span><b>${fp(o.g)}</b><i>şimdi ${ps(d)}</i><u class="${o.f>=be?"up":"dm"}">maliyet ${fp(be)} ${ps(pc(be))}</u></div>
     <div class="up"><span>${sag[0]}</span><b>${fp(sag[1])}</b><i>${ps(pc(sag[1]))}</i>${sag[0]!=="TEPE"?`<u class="${tp>=be?"up":"dm"}">en yüksek ${fp(tp)} ${ps(pc(tp))}</u>`:""}</div></div>`;
 }
-const STR=[["momentum","🚀","MOMENTUM","Ani sıçramaları yakalar"],["grid","🧱","GRID","BTC/ETH merdiven limit emir"],["dip","🎣","DİPTEN ALIM","Aşırı düşüşte limit alış"]];
+const STR=[["momentum","🚀","MOMENTUM","Ani sıçramaları yakalar"],["grid","🧱","GRID","BTC/ETH/SOL/XRP merdiven limit emir"],["dip","🎣","DİPTEN ALIM","Aşırı düşüşte limit alış"]];
 const strBilgi=tr=>STR.find(x=>x[0]===tr)||STR[0];
 const TOP=()=>{const t={b:0,a:0,q:0,c:0,w:0,t:0}; (V.p||[]).forEach(x=>{for(const k in t) t[k]+=x[k]||0;}); return t;};
 const acik=()=>V.o||(V.p||[]).filter(p=>p.o).map(p=>p.o);
