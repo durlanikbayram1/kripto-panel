@@ -817,7 +817,7 @@ def panel_verisi(profiller, calisiyor=True, son_fiyatlar=None):
         for z in p.pozisyonlar:
             acik.append({"c": z["coin"], "g": round(z["giris_fiyati"], 6), "h": round(z["hedef"], 6),
                          "st": round(z["stop"], 6), "f": round(son_fiyatlar.get(z["coin"], z["giris_fiyati"]), 6),
-                         "m": round(z["tutar"], 2), "t": z["giris_mum_t"],
+                         "m": round(z["tutar"], 2), "a": round(z.get("miktar", 0), 8), "t": z["giris_mum_t"],
                          "iz": 1 if z.get("iz") else 0, "oto": 1 if z.get("oto") else 0, "tk": 1 if z.get("takip") else 0, "th": z.get("tahmin"), "ia": 1 if z.get("iz_aktif") else 0, "im": z.get("iz_mesafe", 0),
                          "s0": round(z.get("stop0", z["stop"]), 6), "tp": round(z.get("tepe", z["giris_fiyati"]), 6),
                          "bs": 1 if z.get("bs") else 0, "be": round(z.get("zararsiz", z["giris_fiyati"] * 1.004), 6),

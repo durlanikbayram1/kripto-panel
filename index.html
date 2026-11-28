@@ -282,6 +282,8 @@ V.ay=V.ay||{}; V.r=V.r||[]; V.cl=V.cl||[]; V.i=V.i||[]; V.kr=V.kr||{e:0.8,h:3}; 
 const FE={t:0.15,m:0.10,k:0.05};
 try{ const bk=JSON.parse(localStorage.getItem("bekleyenAyar")||"{}"); for(const k in bk){ if(bk[k].t>V.u-5) V.ay[k]=bk[k].v; } }catch(e){}
 const A=V.ay; A.cm=A.cm||"takip"; A.tm=A.tm??100; A.mb=A.mb??1; A.ib=A.ib??1.5; A.im=A.im??0.75; A.ka=A.ka??2; A.zs=A.zs??1; A.mp=A.mp??2; A.hs=A.hs||"dengeli"; A.sure=A.sure??0; A.zl=A.zl??0; A.oz=A.oz??4;
+const adet=o=>o.a||((o.m||0)*(1-0.0015)/(o.g||1));   // coin adedi (bot gönderir; eski veride tahmini)
+const adetYaz=x=>(+x).toLocaleString("tr-TR",x>=1?{maximumFractionDigits:x>=1000?0:4}:{maximumSignificantDigits:6});
 const deger=o=>(o.m||0)*(1-0.0015)*o.f/o.g;      // eldeki coin miktarı × anlık fiyat
 const karO=o=>deger(o)-(o.m||0);                  // alış komisyonu dahil anlık kâr/zarar
 // Canlı takip stop: anlık fiyat yeni tepe yaptıysa stop hemen yükselir (bot da 5 sn'de bir aynısını yapar)
@@ -378,7 +380,7 @@ function mumCiz(){
   $("chSeg").innerHTML=liste.map(c=>`<button class="${c===secCoin?"on":""}" data-c="${c}">${c}</button>`).join("");
   $("chSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{secCoin=b.dataset.c;tit();mumCiz();mumGetir();});
   const anlik=o?o.f:(r?r[1]:0);
-  $("chPx").innerHTML=secCoin?`<b>${fp(anlik)}</b>`+(o?`<span class="${cls(o.f-o.g)}">${isr(o.f-o.g)}${fmt((o.f/o.g-1)*100)}%</span><span class="dm" style="font-size:10px">giriş ${fp(o.g)}</span>`:(r?`<span class="${cls(r[2])}">${isr(r[2])}${fmt(r[2])}% · 5dk</span>`:"")):"";
+  $("chPx").innerHTML=secCoin?`<b>${fp(anlik)}</b>`+(o?`<span class="${cls(o.f-o.g)}">${isr(o.f-o.g)}${fmt((o.f/o.g-1)*100)}%</span><span class="dm" style="font-size:10px">giriş ${fp(o.g)} · ${adetYaz(adet(o))} ${o.c}</span>`:(r?`<span class="${cls(r[2])}">${isr(r[2])}${fmt(r[2])}% · 5dk</span>`:"")):"";
   const C=MUM[secCoin];
   if(!C||!C.length){ svg.innerHTML=`<text x="180" y="95" fill="#6f737b" font-size="10" text-anchor="middle" font-family="ui-monospace,Menlo">${ORNEKMI?"önizleme":"mumlar yükleniyor…"}</text>`; $("chAr").textContent=""; return; }
   const G=gor(secCoin); G.n=Math.max(20,Math.min(240,G.n)); G.sag=Math.max(0,Math.min(C.length-G.n,G.sag));
@@ -493,7 +495,7 @@ function ciz(){
   $("ap").innerHTML=(O.length?`<div class="canli"><div class="row"><div><span>POZİSYONDAKİ PARA · CANLI</span><b id="pzD" data-v="${simdiD.toFixed(2)}">${fmt(simdiD)} TL</b></div>
       <div class="k"><span>YATIRILAN ${fmt(yatan)} TL</span><b class="${cls(plTL)}">${isr(plTL)}${fmt(plTL)} TL</b></div></div></div>`:"")+
     (O.length?O.map(o=>{const ust=o.tk?Math.max(o.h,o.tp||o.g,o.f)*1.002:o.h, yer=v=>Math.max(2,Math.min(98,8+(v-o.st)/((ust-o.st)||1)*88)),k=karO(o),d=(o.f/o.g-1)*100;
-    return `<div class="pr"><div class="c">${o.c}<small>${strBilgi((V.p[o.s||0]||{}).tr)[1]} ${fmt(o.m||0,0)} TL${o.gk?" · B"+o.gk:""}</small><em data-dv="${o.c}" data-v="${deger(o).toFixed(2)}">${fmt(deger(o))}</em></div>
+    return `<div class="pr"><div class="c">${o.c}<small>${strBilgi((V.p[o.s||0]||{}).tr)[1]} ${fmt(o.m||0,0)} TL${o.gk?" · B"+o.gk:""}<br>${adetYaz(adet(o))} adet</small><em data-dv="${o.c}" data-v="${deger(o).toFixed(2)}">${fmt(deger(o))}</em></div>
       <div><div class="t"><i style="left:8%;background:var(--red)"></i><i style="left:${yer(o.g)}%;background:var(--dim)"></i><i style="left:${yer(o.f)}%;background:var(--amb);width:3px"></i><i style="left:96%;background:var(--grn)"></i></div></div>
       <div class="v ${cls(k)}">${isr(k)}${fmt(k)}<small>${isr(d)}${fmt(d)}%</small></div>${seviyeHTML(o)}</div>`}).join("")
     :(K.length?"":`<div class="none">AÇIK POZİSYON YOK · OTORADAR FIRSAT KOLLUYOR</div>`))+kapHTML(K);
