@@ -129,14 +129,21 @@ def mum_btcturk(sembol, adet):
 KAYNAKLAR = [("Binance TR", mum_binance_tr), ("Binance (global veri)", mum_binance_global), ("BtcTurk", mum_btcturk)]
 aktif_kaynak = None
 
+BAYAT_MUM_DK = 10   # 29.11: son mumu bundan eski olan çift işlem görmüyor sayılır (ör. TOMO 2023, VIC 08.2026'dan kalma veri)
+
 def mumlari_al(sembol, adet=40):
     """Önce çalışan kaynağı dener, olmazsa sıradakine geçer."""
     global aktif_kaynak
     sira = sorted(KAYNAKLAR, key=lambda k: k[0] != aktif_kaynak)
     son_hata = None
+    bayat_var = False
     for ad, fonk in sira:
         try:
             mumlar = fonk(sembol, adet)
+            if len(mumlar) >= 10 and time.time() * 1000 - mumlar[-1]["t"] > BAYAT_MUM_DK * 60000:
+                bayat_var = bayat_var or "Binance" in ad      # Binance boş dakikada da mum üretir; BtcTurk'ta boşluk olabilir
+                son_hata = f"{ad}: bayat veri"          # işlem görmeyen (kaldırılmış) çift: son mum eski
+                continue
             if len(mumlar) >= 10 and mumlar[-1]["c"] > 0:
                 if aktif_kaynak != ad:
                     print(f"ℹ️ Fiyat kaynağı: {ad}")
@@ -144,6 +151,8 @@ def mumlari_al(sembol, adet=40):
                 return mumlar
         except Exception as e:
             son_hata = f"{ad}: {type(e).__name__}"
+    if bayat_var and sembol.endswith("TRY"):
+        globals().get("BAYAT", set()).add(sembol[:-3])     # liste kaynağında closeTime yoksa da yakalanır
     raise RuntimeError(f"{sembol} için veri alınamadı ({son_hata})")
 
 # --- Bağlantı testi ---
@@ -228,6 +237,9 @@ BINANCE_HOSTLAR = ["https://api.binance.me", "https://data-api.binance.vision"]
 liste_kaynagi = None
 _son_liste = 0
 
+BAYAT = set()        # işlem görmeyen (kaldırılmış) TL çiftleri: taranmaz
+BAYAT_LISTE_DK = 60
+
 def tum_tl_ciftleri():
     """Tüm TL çiftlerinin son fiyatı ve 24 saatlik TL hacmi: {coin: (fiyat, hacim_tl)}"""
     for host in BINANCE_HOSTLAR:
@@ -236,9 +248,14 @@ def tum_tl_ciftleri():
             r.raise_for_status()
             veri = r.json()
             sonuc = {}
+            simdi_ms = time.time() * 1000
             for t in veri:
                 s = t.get("symbol", "")
                 if s.endswith("TRY") and len(s) > 3:
+                    if t.get("closeTime") and simdi_ms - float(t["closeTime"]) > BAYAT_LISTE_DK * 60000:
+                        BAYAT.add(s[:-3])                # işlem görmeyen çift: fiyatı/hacmi donmuş
+                        continue
+                    BAYAT.discard(s[:-3])
                     sonuc[s[:-3]] = (float(t["lastPrice"]), float(t["quoteVolume"]))
             if len(sonuc) > 5:
                 return ("Binance TR" if "binance.me" in host else "Binance (global veri)"), sonuc
@@ -1205,11 +1222,24 @@ def pozisyonlari_kontrol():
                 continue
             _coin_isle(c, m, True)
 
+def bayat_temizle():
+    """İşlem görmeyen (kaldırılmış) çiftte açılmış pozisyonlar gerçek değildir: donmuş eski veriyle alınmıştır.
+    Kâr/zarar yazılmadan iptal edilir; para ve alış komisyonu hesaba geri döner, CSV'ye işlem yazılmaz."""
+    for c in [c for c in list(BEKLEYEN) if c in BAYAT]:
+        del BEKLEYEN[c]
+    for p in hesaplar():
+        for z in [z for z in p.pozisyonlar if z["coin"] in BAYAT]:
+            p.pozisyonlar.remove(z)
+            p.komisyon_toplam -= z.get("giris_komisyon", 0)
+            bildir(f"⚠️ {z['coin']} pozisyonu iptal edildi ({p.tur}): bu çift borsada işlem görmüyor, "
+                   f"alım donmuş eski veriyle yapılmıştı. Para hesaba geri döndü, kâr/zarar yazılmadı.")
+
 def tara(yeni_giris=True, detay=0):
     """Tüm coinleri tarar. Önce hepsinin 5 dk değişimi tek seferde alınır; sadece hareketlenenler,
     açık pozisyonlar ve (detay>0 ise) en çok yükselen 'detay' kadar coin mum mum incelenir."""
     global hareketliler, taranan_sayisi
     coin_listesi_guncelle()
+    bayat_temizle()
     toplu = toplu_5dk_degisim(COINLER)
     if toplu:
         degisimler = sorted(v[0] for v in toplu.values())
