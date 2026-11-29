@@ -467,6 +467,8 @@ class Profil:
         if self.tur == "grid":
             g = globals()
             return f"Grid · {', '.join(g.get('GRID_COINLER', []))} · {g.get('GRID_SEVIYE', 0)} basamak · limit emir"
+        if self.tur == "patlama":
+            return (f"Patlama · 5 dk %{PATLAMA_SICRAMA:g}+ sıçrama, hacim {PATLAMA_HACIM:g}x, BTC yükselişte · takip stop").replace(".", ",")
         if self.tur == "dip":
             return f"Dipten alım · büyük coinler · hedef ortalamaya dönüş · stop %{globals().get('DIP_STOP', 0):g}".replace(".", ",")
         if CIKIS_MODU == "takip":
@@ -499,7 +501,7 @@ class Profil:
         giris_fiyati = fiyat if maker else fiyat * (1 + KAYMA_YUZDE / 100)    # piyasa emri: biraz pahalıya alırız
         komisyon = tutar * (MAKER_KOMISYON_YUZDE if maker else TAKER_KOMISYON_YUZDE) / 100
         miktar = (tutar - komisyon) / giris_fiyati
-        takip = CIKIS_MODU == "takip" and self.tur == "momentum"
+        takip = CIKIS_MODU == "takip" and self.tur in ("momentum", "patlama")
         mesafe = takip_mesafesi(bilgi) if takip else IZ_MESAFE_YUZDE
         stop_yuzde = mesafe if takip else ZARAR_DURDUR_YUZDE
         tahmin = (bilgi or {}).get("tahmin")
@@ -641,7 +643,7 @@ class Profil:
         oran = f"%{kazanan / n * 100:.0f}" if n else "-"
         toplam = self.ana_para + self.kilitli_kar
         net = toplam - self.baslangic
-        baslik = {"grid": "🧱 GRID", "dip": "🎣 DİPTEN ALIM"}.get(self.tur, "🚀 MOMENTUM")
+        baslik = {"grid": "🧱 GRID", "dip": "🎣 DİPTEN ALIM", "patlama": "💥 PATLAMA (deneme)"}.get(self.tur, "🚀 MOMENTUM")
         return (f"{baslik}: {self.ad}" + (f" · en fazla {MAKS_POZISYON} pozisyon" if self.tur == "momentum" else "") + "\n"
                 f"  İşlem: {n}  |  Başarı: {oran}\n"
                 f"  Ana para: {tl(self.ana_para)} ({usd(self.ana_para)})\n"
@@ -822,7 +824,7 @@ def panel_verisi(profiller, calisiyor=True, son_fiyatlar=None):
                          "s0": round(z.get("stop0", z["stop"]), 6), "tp": round(z.get("tepe", z["giris_fiyati"]), 6),
                          "bs": 1 if z.get("bs") else 0, "be": round(z.get("zararsiz", z["giris_fiyati"] * 1.004), 6),
                          "gz": int(z["giris_zamani"].timestamp()), "s": i, "gk": z.get("gk")})
-        p_liste.append({"n": p.ad, "tr": p.tur, "on": 1 if g.get("AYAR", {}).get({"grid": "st_g", "dip": "st_d"}.get(p.tur, "st_m"), 1) else 0,
+        p_liste.append({"n": p.ad, "tr": p.tur, "on": 1 if g.get("AYAR", {}).get({"grid": "st_g", "dip": "st_d", "patlama": "st_p"}.get(p.tur, "st_m"), 1) else 0,
                         "b": round(p.baslangic, 2), "a": round(p.ana_para, 2),
                         "q": round(p.kilitli_kar, 2), "c": round(p.komisyon_toplam, 2),
                         "w": sum(1 for x in p.islemler if x["kar_tl"] > 0), "t": len(p.islemler),
@@ -871,7 +873,7 @@ profiller = [Profil(baslangic_tl)]          # tek strateji (liste olarak tutulur
 KLAVYE = "UYGULAMA"   # yaz(..., klavye=KLAVYE) → mesaja güncel verili uygulama düğmesi eklenir
 KLAVYEYI_KALDIR = {"remove_keyboard": True}
 AYAR = {"hs": "dengeli", "zl": GUNLUK_ZARAR_LIMITI, "bil": ISLEM_BILDIRIMI, "oz": OZET_ARALIGI_SAAT, "zd": 0,
-        "bs": 1, "fit": 1, "gec": 1, "lik": 1, "tey": 1, "pot": 1, "rej": 1, "st_m": 1, "st_g": 1, "st_d": 1,
+        "bs": 1, "fit": 1, "gec": 1, "lik": 1, "tey": 1, "pot": 1, "rej": 1, "st_m": 1, "st_g": 1, "st_d": 1, "st_p": 1,
         "cm": "takip", "tm": 100, "mb": 0, "sv": 4, "hzt": 1, "kov": 1}
 ELENEN = {"tarih": None, "fit": 0, "gec": 0, "lik": 0, "tey": 0, "pot": 0, "rej": 0, "mb": 0, "kov": 0}    # bugün filtrelere takılan sinyal sayısı
 son_radar = []
@@ -1233,6 +1235,11 @@ def tara(yeni_giris=True, detay=0):
         s = _coin_isle(coin, mumlar, yeni_giris)
         if s:
             bilgiler[coin] = s
+        if yeni_giris and "patlama_isle" in globals():
+            try:
+                patlama_isle(coin, mumlar)
+            except Exception as e:
+                print(f"(Patlama hatası: {type(e).__name__}: {e})")
         time.sleep(0.15)
     tablo = []
     if sirali:
@@ -1446,10 +1453,10 @@ def ayar_uygula(ad, deger):
         kz_uygula()
         yaz(f"📈 İz süren stop: +%{ib:g} kârda başlar, tepenin %{im:g} altından takip eder · stop %{zs:g}".replace(".", ",")
             + "\nYeni açılan pozisyonlara uygulanır.", klavye=KLAVYE)
-    elif ad == "st" and len(deger) == 2 and deger[0] in "mgd" and deger[1] in "01":
+    elif ad == "st" and len(deger) == 2 and deger[0] in "mgdp" and deger[1] in "01":
         anahtar = "st_" + deger[0]
         AYAR[anahtar] = int(deger[1])
-        ad_ = {"m": "🚀 Momentum", "g": "🧱 Grid", "d": "🎣 Dipten alım"}[deger[0]]
+        ad_ = {"m": "🚀 Momentum", "g": "🧱 Grid", "d": "🎣 Dipten alım", "p": "💥 Patlama"}[deger[0]]
         yaz(f"{ad_}: " + ("açık" if AYAR[anahtar] else "durduruldu (yeni alım yok; açık pozisyonlar yönetilmeye devam eder)"), klavye=KLAVYE)
     elif ad in ("bs", "fit", "gec", "lik", "tey", "pot", "rej", "mb", "hzt", "kov") and deger in ("0", "1"):
         AYAR[ad] = int(deger)
@@ -1494,8 +1501,9 @@ def hesabi_sifirla():
     if os.path.exists(ISLEM_DOSYASI):
         os.remove(ISLEM_DOSYASI)
     profiller[:] = [Profil(baslangic_tl)]
-    LAB[:] = [Profil(baslangic_tl, "grid"), Profil(baslangic_tl, "dip")]
+    LAB[:] = [Profil(baslangic_tl, "grid"), Profil(baslangic_tl, "dip"), Profil(baslangic_tl, "patlama")]
     LAB[1].maks = DIP_MAKS_POZ
+    LAB[2].maks = PATLAMA_MAKS_POZ
     AYAR["zd"] = 0
     GUN.update(tarih=None, baslangic=0.0)
     yaz(f"🧹 Demo hesap sıfırlandı. Her strateji yeniden {BASLANGIC_USD} $ ({tl(baslangic_tl)}) ile başlıyor.", klavye=KLAVYE)
@@ -1593,8 +1601,16 @@ DIP_HEDEF_MAX = 2.0
 DIP_LIMIT_IND = 0.1          # limit alış: anlık fiyatın %0,1 altına
 DIP_EMIR_DK = 3              # dolmayan limit emir 3 dk sonra iptal
 
-LAB = [Profil(baslangic_tl, "grid"), Profil(baslangic_tl, "dip")]
+# 💥 PATLAMA (deneme, 29.11 kullanıcı isteği "daha çok ve kârlı işlem"): büyük sıçrama + hacim + BTC yükselişte.
+# 14 günlük geri test (95 coin, botun kendi çıkışlarıyla): 110 işlem, işlem başı +%0,16, en iyi 2 işlem hariç -%0,18 → kanıt zayıf,
+# ayrı sanal 100 $ ile ileriye dönük sınanır. Mini App Ayar'dan kapatılabilir (st_p).
+PATLAMA_SICRAMA = 4.0       # son kapanmış mum, 5 dk önceki kapanışa göre en az %4 yukarıda
+PATLAMA_HACIM = 3.0         # son mum hacmi önceki 20 dk ortalamasının en az 3 katı
+PATLAMA_KOVALAMA = 0.7      # anlık fiyat sinyal mumu kapanışının %0,7'den fazla üstündeyse alınmaz
+PATLAMA_MAKS_POZ = 3
+LAB = [Profil(baslangic_tl, "grid"), Profil(baslangic_tl, "dip"), Profil(baslangic_tl, "patlama")]
 LAB[1].maks = DIP_MAKS_POZ
+LAB[2].maks = PATLAMA_MAKS_POZ
 
 def hesaplar():
     return profiller + LAB
@@ -1785,6 +1801,57 @@ def dip_isle(coin, mumlar):
             del D.ek["emir"][coin]
             return
 
+# ---------------- 💥 PATLAMA (deneme) ----------------
+def patlama_sinyal(mumlar):
+    kap = mumlar[:-1]
+    if len(kap) < 26:
+        return None
+    son = kap[-1]
+    onceki = kap[-21:-1]
+    ort_v = _ort([m["v"] for m in onceki])
+    if not kap[-6]["c"] or ort_v <= 0:
+        return None
+    sicrama = (son["c"] / kap[-6]["c"] - 1) * 100
+    hk = son["v"] / ort_v
+    ort_tl = ort_v * son["c"]
+    aralik = son["h"] - son["l"]
+    return {"t": son["t"], "kapanis": son["c"], "degisim": sicrama, "hacim_kat": hk, "ort_hacim_tl": ort_tl,
+            "sinyal": sicrama >= PATLAMA_SICRAMA and hk >= PATLAMA_HACIM and son["c"] > son["o"] and ort_tl >= MIN_DK_HACIM_TL,
+            "mum_yuzde": (son["c"] / son["o"] - 1) * 100 if son["o"] else 0,
+            "ust_fitil": (son["h"] - max(son["o"], son["c"])) / aralik * 100 if aralik > 0 else 0}
+
+def patlama_isle(coin, mumlar):
+    """Yeni kapanan mumda büyük sıçrama varsa (BTC yükselişteyken) alır. Çıkışlar momentumla aynı takip stop kuralları."""
+    P = LAB[2]
+    if not lab_alim_serbest("st_p") or REJIM.get("d") != "BOGA":
+        return
+    if not P.serbest() or coin in P.acik_coinler() or time.time() < P.bekleme.get(coin, 0):
+        return
+    s = patlama_sinyal(mumlar)
+    if not s or not s["sinyal"]:
+        return
+    gor = P.ek.setdefault("gor", {})
+    if gor.get(coin) == s["t"]:
+        return                                  # bu mum zaten değerlendirildi
+    gor[coin] = s["t"]
+    if len(gor) > 400:
+        P.ek["gor"] = {coin: s["t"]}
+    anlik = mumlar[-1]["c"]
+    if anlik > s["kapanis"] * (1 + PATLAMA_KOVALAMA / 100) or anlik < mumlar[-2]["o"]:
+        return                                  # fiyat kaçtı ya da sıçrama tamamen geri verildi
+    try:
+        uzun = mumlari_al(coin + "TRY", 120)
+    except Exception:
+        uzun = mumlar
+    ht = hedef_tahmini(uzun, anlik, s["degisim"])
+    bilgi = giris_bilgisi(coin, dict(s, fiyat=anlik), "PATLAMA")
+    bilgi.update(ht, teyit_sn=0)
+    poz = P.gir(coin, anlik, mumlar[-1]["t"], bilgi)
+    if poz:
+        bildir(f"💥 PATLAMA ALIŞ (demo, deneme) | {coin}: {fiyat(poz['giris_fiyati'])} TL · Tutar: {tl(poz['tutar'])}\n"
+               f"Sıçrama 5 dk: {s['degisim']:+.2f}% | Hacim: {s['hacim_kat']:.1f}x | BTC yükselişte\n"
+               f"Takip stop: tepenin %{poz['iz_mesafe']:g} altı · Stop: {fiyat(poz['stop'])}")
+
 def lab_isle(tam=False):
     """Grid ve dipten alım stratejilerini çalıştırır (15 sn'de bir; tam=True iken rejim ve dip taraması da)."""
     try:
@@ -1801,6 +1868,14 @@ def lab_isle(tam=False):
             m = mumlari_al(coin + "TRY", 40)
             son_fiyatlar[coin] = m[-1]["c"]
             dip_isle(coin, m)
+        P = LAB[2]
+        for coin in P.acik_coinler():
+            m = mumlari_al(coin + "TRY", 40)
+            son_fiyatlar[coin] = m[-1]["c"]
+            for z in [z for z in P.pozisyonlar if z["coin"] == coin]:
+                k = P.kontrol_et(z, m)
+                if k:
+                    lab_satis_bildir(P, k, "💥 PATLAMA")
     except Exception as e:
         print(f"(Strateji laboratuvarı hatası: {type(e).__name__}: {e})")
 
