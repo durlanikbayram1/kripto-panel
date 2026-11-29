@@ -1,0 +1,14 @@
+{"baslik":"HER HATAYI KAYDEDİYORUM","seri":[5,5],"sonraki":"Her akşam 19:00'da gün sonu sonuçları",
+ "adimlar":[
+  {"t":"Botumun her zararını [r]tek tek[/r] kaydediyorum.","panel":{"tur":"kanca","s1":"13 ZARAR","s2":"13 KAYIT","renk2":"a","cizgi":"a"}},
+  {"t":"Hatırlatma: tüm işlemler [a]DEMO HESAPTA[/a], sanal parayla.","ses":"Hatırlatma: tüm işlemler demo hesapta, sanal parayla.","panel":{"tur":"demo"}},
+  {"t":"Her işlemde giriş anını yazıyor:","panel":{"tur":"tablo","ust":"İŞLEM KAYDI","alt_ust":"islemler.csv · demo hesap · 28 Kasım","satirlar":[["PORTAL","19:13","-1,49","-24,54","ZARAR","r","yarım kâr geri"],["HEI","19:26","-0,70","-11,47","ZARAR","r","anında dönüş"],["MITO","20:53","-0,70","-11,39","ZARAR","r","belirgin neden yok"]]}},
+  {"t":"[a]sıçrama[/a], [a]hacim[/a], [a]fitil[/a], [a]piyasa yönü[/a].","ses":"sıçrama, hacim, fitil ve piyasanın yönü."},
+  {"t":"Açıkken gördüğü [g]en yüksek[/g] ve [r]en düşük[/r] noktayı da.","ses":"İşlem açıkken gördüğü en yüksek ve en düşük noktayı da."},
+  {"t":"Sonra her zarara bir [a]neden etiketi[/a] koyuyor.","panel":{"tur":"cubuk","ust":"13 ZARARIN NEDENİ","alt_ust":"islemler.csv · neden etiketi","satirlar":[["Belirsiz",6,"6","a"],["Anında dönüş",3,"3","r"],["Yavaş erime",2,"2","r"],["Yarım kâr geri",1,"1","r"],["Piyasa düşüşü",1,"1","r"]]}},
+  {"t":"En sık çıkan: [a]belirgin neden yok[/a].","ses":"En sık çıkan: belirgin bir neden yok."},
+  {"t":"Son 5 zararın 3'ünde coin [r]hiç kâra geçmedi[/r].","ses":"Son beş zararın üçünde coin, alımdan sonra hiç kâra geçmedi.","panel":{"tur":"buyuk","deger":"3 / 5","renk":"r","alt":"zararda coin alımdan sonra hiç yükselmedi","kutular":["bos","r","r","bos","r"]}},
+  {"t":"Kuralım: [a]tek bir zarara göre[/a] botu değiştirmiyorum.","ses":"Kuralım şu: tek bir zarara göre botu değiştirmiyorum.","panel":{"tur":"maddeler","ust":"DEĞİŞİKLİK KURALI","maddeler":[["Tek zarara göre değişiklik yok","a"],["En az 20 işlem + 10 zarar","t"],["Aynı neden %40+ tekrar etmeli","t"]]}},
+  {"t":"En az [a]20 işlem[/a] birikince veriye göre düzeltiyorum.","ses":"En az yirmi işlem birikince, veriye göre düzeltiyorum."},
+  {"t":"Her akşam 19:00'da [a]gün sonu[/a] sonuçları burada!","ses":"Her akşam saat yedide, gün sonu sonuçları burada.","panel":{"tur":"son"}}
+ ]}
