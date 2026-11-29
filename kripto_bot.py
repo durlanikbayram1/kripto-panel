@@ -547,6 +547,7 @@ class Profil:
         return poz
 
     def cik(self, p, fiyat, sebep, maker):
+        canli_yol(p, fiyat)
         if maker:   # kâr al: limit emir, kayma yok, maker komisyonu
             cikis_fiyati = fiyat
             oran = MAKER_KOMISYON_YUZDE
@@ -586,6 +587,7 @@ class Profil:
         (aynı mum içinde önce düşük mü yüksek mi geldi bilinmediği için temkinli davranılır)."""
         if not mumlar:
             return None
+        canli_yol(p, mumlar[-1]["c"])
         def stop_sebebi():
             if p.get("iz_aktif") and p.get("zararsiz") and p["stop"] <= p["zararsiz"] * 1.0005:
                 return "BASABAS"                    # maliyet kilidi: komisyon dahil başabaş çıkış
@@ -681,6 +683,22 @@ def yol_guncelle(p, m):
     if yuk >= 1.0:
         p["kar1"] = True
 
+def canli_yol(p, f):
+    """Canlı fiyat (5 sn kontrol) / çıkış fiyatıyla en yüksek-en düşük takibi. Sadece rapor ve neden etiketi
+    içindir; alım-satım kararlarını (stop, maliyet kilidi) değiştirmez. Giriş dakikası içindeki hareketleri de yakalar."""
+    g = p.get("giris_fiyati")
+    if not g or not f:
+        return
+    y = (f / g - 1) * 100
+    p["mfe_c"] = max(p.get("mfe_c", 0.0), y)
+    p["mae_c"] = min(p.get("mae_c", 0.0), y)
+
+def mfe_rapor(p):
+    return max(p.get("mfe", 0), p.get("mfe_c", 0))
+
+def mae_rapor(p):
+    return min(p.get("mae", 0), p.get("mae_c", 0))
+
 def basabas_kontrol(p):
     """Pozisyon +BASABAS_ESIK_YUZDE kâra ulaştıysa stopu girişin biraz üstüne çeker (ayar açıksa)."""
     ay = globals().get("AYAR", {})
@@ -753,11 +771,11 @@ def neden_etiketi(p, sebep, sure_dk, btc_cikis, piy_cikis):
     if sebep == "IZ STOP":
         return "IZ_KAR" if kayit_kar_pozitif(p) else "IZ_ERKEN"
     e = []
-    if p.get("mfe", 0) < 0.3 and sure_dk <= 5:
+    if mfe_rapor(p) < 0.3 and sure_dk <= 5:
         e.append("ANINDA_DONUS")            # girer girmez geri döndü: zirveden giriş / sahte sıçrama
-    if p.get("mfe", 0) >= 1.0:
+    if mfe_rapor(p) >= 1.0:
         e.append("KARI_GERI_VERDI")         # en az +%1 kâra geçip geri döndü: başabaş stop kurtarırdı
-    elif p.get("mfe", 0) >= 0.5:
+    elif mfe_rapor(p) >= 0.5:
         e.append("YARIM_KAR_GERI")
     if btc_cikis is not None and btc_cikis <= -0.4:
         e.append("BTC_DUSUSU")              # genel piyasa düşerken stop oldu
@@ -773,7 +791,7 @@ def neden_etiketi(p, sebep, sure_dk, btc_cikis, piy_cikis):
         e.append("DUSUK_LIKIDITE")          # 24 saatlik hacim 5 milyon TL altı
     if sebep == "SURE DOLDU":
         e.append("YATAY_KALDI")
-    elif sure_dk >= 20 and p.get("mfe", 0) < 0.5:
+    elif sure_dk >= 20 and mfe_rapor(p) < 0.5:
         e.append("YAVAS_ERIME")             # uzun süre yükselmeden yavaşça düştü
     return "+".join(e) or "BELIRSIZ"
 
@@ -796,8 +814,8 @@ def kayit_detayi(p, sebep, kayit):
         "btc_5dk_giris": b.get("btc5"), "piyasa_5dk_giris": b.get("ort5"),
         "btc_5dk_cikis": None if btc_cikis is None else round(btc_cikis, 2),
         "piyasa_5dk_cikis": None if piy_cikis is None else round(piy_cikis, 2),
-        "max_kar_yuzde": round(p.get("mfe", 0), 2), "max_kar_dk": p.get("mfe_dk", 0),
-        "max_dusus_yuzde": round(p.get("mae", 0), 2),
+        "max_kar_yuzde": round(mfe_rapor(p), 2), "max_kar_dk": p.get("mfe_dk", 0),
+        "max_dusus_yuzde": round(mae_rapor(p), 2),
         "hassasiyet": f"%{SICRAMA_ESIGI_YUZDE:g}/{HACIM_KATSAYISI:g}x",
         "hedef_stop": (f"takip{p.get('iz_mesafe', 0):g}" if p.get("takip") else "oto" if p.get("oto") else f"iz+{(p['hedef'] / p['giris_fiyati'] - 1) * 100:.1f}/{p.get('iz_mesafe', 0):g}" if p.get("iz")
                        else f"%{(p['hedef'] / p['giris_fiyati'] - 1) * 100:.1f}") + f"/%{(1 - p.get('stop0', p['stop']) / p['giris_fiyati']) * 100:.1f}",
