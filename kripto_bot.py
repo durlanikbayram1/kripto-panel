@@ -52,7 +52,7 @@ MIN_HACIM_TL_24S = 0            # 0 = tüm TL çiftleri taranır (alımda likidi
 BASABAS_ESIK_YUZDE = 1.0    # pozisyon bu kadar kâra geçince stop girişin üstüne çekilir
 BASABAS_PAY_YUZDE = 0.4     # stop = giriş + %0,4 (alış/satış komisyonu ve kaymayı karşılar)
 UST_FITIL_MAX = 30          # giriş mumunun üst fitili bu %'den uzunsa alınmaz (satış baskısı)
-SICRAMA_MAX_YUZDE = 2.0     # 5 dk'da bundan fazla yükselmişse alınmaz (geç giriş)
+SICRAMA_MAX_YUZDE = 5.0     # 5 dk'da bundan fazla yükselmişse alınmaz (geç giriş). 29.11 kullanıcı isteği: %2 → %5 (geri test: işlem ~%30 artar, işlem başı -%0,40 → -%0,37, toplam zarar artar)
 MIN_DK_HACIM_TL = 20000     # dakikalık ortalama hacmi bunun altındaysa alınmaz (düşük likidite)
 
 LISTE_YENILEME_DK = 30          # liste kaç dakikada bir yenilensin

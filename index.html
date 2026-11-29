@@ -509,7 +509,7 @@ function ciz(){
   $("otoS").textContent=ac?"Sinyal gelince bot kendisi demo alım yapar":"Bot sadece izliyor, alım yapmıyor";
   $("sw").className="sw"+(ac?" on":"");
   $("kural").innerHTML=`<span class="tg a">5DK ≥ +%${fmt(V.kr.e,1)}</span><span class="tg a">HACİM ≥ ${fmt(V.kr.h,0)}x</span>${(A.mb??1)?`<span class="tg g">🐂 SADECE YÜKSELİŞTE</span>`:""}${A.cm==="takip"?`<span class="tg g">TAKİP ${A.tm?"%"+fmt(A.tm/100):"OTO"}</span>`+((A.tey??1)?`<span class="tg d">TEYİT</span>`:""):A.cm==="oto"?`<span class="tg g">OTO İZ</span>`+((A.tey??1)?`<span class="tg d">TEYİT</span>`:""):A.cm==="iz"?`<span class="tg g">İZ +%${fmt(A.ib)} / %${fmt(A.im)}</span>`:`<span class="tg g">HEDEF %${fmt(A.ka,1)}</span>`}${A.cm==="takip"?"":`<span class="tg r">STOP %${fmt(A.zs,1)}</span>`}<span class="tg d">MAKS ${A.mp} POZ.</span>`+
-    ((A.bs??1)?`<span class="tg g">BAŞABAŞ</span>`:"")+((A.gec??1)?`<span class="tg d">≤%2 SIÇRAMA</span>`:"")+((A.fit??1)?`<span class="tg d">FİTİL &lt;%30</span>`:"")+((A.lik??1)?`<span class="tg d">LİKİDİTE</span>`:"");
+    ((A.bs??1)?`<span class="tg g">BAŞABAŞ</span>`:"")+((A.gec??1)?`<span class="tg d">≤%5 SIÇRAMA</span>`:"")+((A.fit??1)?`<span class="tg d">FİTİL &lt;%30</span>`:"")+((A.lik??1)?`<span class="tg d">LİKİDİTE</span>`:"");
   $("gN").textContent=(V.n||V.r.length)+" İZLENİYOR";
   $("grid").innerHTML=V.r.length?V.r.slice().sort((a,b)=>b[2]-a[2]).map(r=>{const a=Math.min(.55,Math.abs(r[2]/V.kr.e)*.35+.05);
     const gec=r[2]>=V.kr.e&&(r[3]||0)>=V.kr.h, bg=gec?`rgba(39,209,127,${a+.15})`:r[2]>=0?`rgba(255,197,61,${a*.6})`:`rgba(255,77,94,${a})`;
@@ -604,7 +604,7 @@ function ciz(){
     fs("kov","KOVALAMA SINIRI","Teyit sırasında fiyat sinyalin %0,5 üstüne kaçtıysa alınmaz · hareketin tepesinden girmez",fe.kov||0)+
     fs("pot","POTANSİYEL FİLTRESİ","Tahmini hareket %1'den azsa alınmaz · komisyonu karşılamaz",fe.pot||0)+
     fs("bs","BAŞABAŞ STOP",A.cm==="takip"?"Coin komisyon dahil maliyeti kurtarınca stop maliyete çekilir · zararla kapanmaz":OTO?"Oto iz modunda gerekmez (oto iz +%1'de zaten +%0,5 kilitler)":"+%1 kâra geçince stop girişin üstüne çekilir · zararla kapanmaz")+
-    fs("gec","GEÇ GİRİŞ FİLTRESİ","5 dk'da %2'den fazla yükselmiş coin alınmaz",fe.gec||0)+
+    fs("gec","GEÇ GİRİŞ FİLTRESİ","5 dk'da %5'ten fazla yükselmiş coin alınmaz",fe.gec||0)+
     fs("fit","ÜST FİTİL FİLTRESİ","Giriş mumunda uzun üst fitil (≥%30) varsa alınmaz",fe.fit||0)+
     fs("lik","LİKİDİTE FİLTRESİ","Dakikada 20.000 TL'den az işlem gören coin alınmaz",fe.lik||0);
   document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const k=b.dataset.f,a=(A[k]??1)?1:0; gonder("ayar_"+k+"_"+(a?0:1),(a?"KAPALI":"AÇIK"));});
