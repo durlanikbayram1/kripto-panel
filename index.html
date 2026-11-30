@@ -604,6 +604,7 @@ function ciz(){
     fs("kov","KOVALAMA SINIRI","Teyit sırasında fiyat sinyalin %0,5 üstüne kaçtıysa alınmaz · hareketin tepesinden girmez",fe.kov||0)+
     fs("pot","POTANSİYEL FİLTRESİ","Tahmini hareket %1'den azsa alınmaz · komisyonu karşılamaz",fe.pot||0)+
     fs("bs","BAŞABAŞ STOP",A.cm==="takip"?"Coin komisyon dahil maliyeti kurtarınca stop maliyete çekilir · zararla kapanmaz":OTO?"Oto iz modunda gerekmez (oto iz +%1'de zaten +%0,5 kilitler)":"+%1 kâra geçince stop girişin üstüne çekilir · zararla kapanmaz")+
+    fs("gs","GRID GENİŞ STOP","Grid basamağında stop tepenin %1,5 altı (kapalıysa %1) · yavaş erimede erken satışı azaltır")+
     fs("gec","GEÇ GİRİŞ FİLTRESİ","5 dk'da %5'ten fazla yükselmiş coin alınmaz",fe.gec||0)+
     fs("fit","ÜST FİTİL FİLTRESİ","Giriş mumunda uzun üst fitil (≥%30) varsa alınmaz",fe.fit||0)+
     fs("lik","LİKİDİTE FİLTRESİ","Dakikada 20.000 TL'den az işlem gören coin alınmaz",fe.lik||0);

@@ -888,7 +888,7 @@ def panel_verisi(profiller, calisiyor=True, son_fiyatlar=None):
                 "bs": ay.get("bs", 1), "fit": ay.get("fit", 1), "gec": ay.get("gec", 1), "lik": ay.get("lik", 1),
                 "cm": CIKIS_MODU, "ib": IZ_BASLAT_YUZDE, "im": IZ_MESAFE_YUZDE,
                 "tey": ay.get("tey", 1), "pot": ay.get("pot", 1), "tm": ay.get("tm", 0), "mb": ay.get("mb", 1),
-                "hzt": ay.get("hzt", 1), "kov": ay.get("kov", 1)},
+                "hzt": ay.get("hzt", 1), "kov": ay.get("kov", 1), "gs": ay.get("gs", 1)},
          "fe": g.get("ELENEN", {})}
     ham = json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return base64.urlsafe_b64encode(zlib.compress(ham, 9)).decode().rstrip("=")
@@ -1506,7 +1506,7 @@ def ayar_uygula(ad, deger):
         AYAR[anahtar] = int(deger[1])
         ad_ = {"m": "🚀 Momentum", "g": "🧱 Grid", "d": "🎣 Dipten alım", "p": "💥 Patlama"}[deger[0]]
         yaz(f"{ad_}: " + ("açık" if AYAR[anahtar] else "durduruldu (yeni alım yok; açık pozisyonlar yönetilmeye devam eder)"), klavye=KLAVYE)
-    elif ad in ("bs", "fit", "gec", "lik", "tey", "pot", "rej", "mb", "hzt", "kov") and deger in ("0", "1"):
+    elif ad in ("bs", "fit", "gec", "lik", "tey", "pot", "rej", "mb", "hzt", "kov", "gs") and deger in ("0", "1"):
         AYAR[ad] = int(deger)
         adlar = {"rej": "🐻 Piyasa rejimi filtresi (düşüşte yeni alım yok)",
                  "mb": "🐂 Momentum sadece yükselişte (yatay/düşüşte momentum alımı yok)","tey": "⏳ Giriş teyidi (sıçrama korunursa al)",
@@ -1514,6 +1514,7 @@ def ayar_uygula(ad, deger):
                  "kov": f"🏃 Kovalama sınırı (teyitte fiyat sinyalin %{KOVALAMA_MAX_YUZDE:g} üstüne kaçtıysa alma)",
                  "pot": f"🎯 Potansiyel filtresi (tahmini hareket < %{MIN_POTANSIYEL_YUZDE:g} ise alma)","bs": "🔒 Maliyet kilidi (coin komisyon dahil maliyeti kurtarınca stop maliyete çekilir · zararla kapanmaz)",
                  "fit": f"🕯 Üst fitil filtresi (≥%{UST_FITIL_MAX})",
+                 "gs": f"🧱 Grid geniş stop (basamak stopu tepenin %{GRID_TAKIP_YUZDE:g} altı; kapalıysa %1) · yeni basamaklara uygulanır".replace(".", ","),
                  "gec": f"🏃 Geç giriş filtresi (5dk > %{SICRAMA_MAX_YUZDE:g})",
                  "lik": f"💧 Likidite filtresi (dakikada < {MIN_DK_HACIM_TL:,.0f} TL)".replace(",", ".")}
         yaz(adlar[ad] + (": açık" if AYAR[ad] else ": kapalı"), klavye=KLAVYE)
@@ -1639,6 +1640,7 @@ GRID_ARALIK_MIN = 0.85       # basamak aralığı en az %0,85 (2 × %0,10 komisy
 GRID_ARALIK_MAX = 2.0
 GRID_BEKLEME_DK = 60         # grid stop olursa bu kadar bekler, sonra yeni fiyattan yeniden kurar
 GRID_DUSUSTE_KAPAT = False   # piyasa düşüşe geçince elde kalan grid basamaklarını hemen kapat
+GRID_TAKIP_YUZDE = 1.5      # 30.11: basamak takip stop mesafesi %1 → %1,5 (21 işlem/10 zarar, 8'i yavaş erime; 14g test işlem başı -%0,30 → -%0,22). Ayar 'gs' ile kapatılabilir.
 DIP_COINLER = ["BTC", "ETH", "SOL", "BNB", "XRP", "AVAX", "DOGE", "ADA", "LINK", "TRX",
                "PEPE", "SUI", "NEAR", "FET", "ENA", "SEI", "DOT", "LTC", "AAVE", "UNI"]   # 28.11: 10 → 20 likit coin (daha fazla veri)
 DIP_Z = 2.2                  # fiyat 60 dk ortalamasının 2,2 standart sapma altına inerse aşırı düşüş sayılır
@@ -1775,7 +1777,7 @@ def grid_isle(coin, mumlar):
             if not poz:
                 break
             poz.update(hedef=L * (1 + st["s"] / 100), iz=False, oto=False, gk=k)
-            takip_ekle(poz)
+            takip_ekle(poz, GRID_TAKIP_YUZDE if AYAR.get("gs", 1) else None)
             print(f"🧱 Grid {coin} {k}. basamak alındı: {fiyat(dolum)} · satış {fiyat(poz['hedef'])}")
         st["islenen_t"] = m["t"]
 
