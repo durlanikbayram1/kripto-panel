@@ -1739,8 +1739,10 @@ def grid_isle(coin, mumlar):
         if time.time() < st["durdu"]:
             return
         if not acik:
-            bildir(f"🧱 Grid {coin}: bekleme bitti, güncel fiyattan yeniden kuruldu.")
+            durum.pop(coin, None)        # bekleme bitti: eski grid silinir (alım kapalıyken her taramada tekrar bildirmesin)
             st = None
+            if serbest:
+                bildir(f"🧱 Grid {coin}: bekleme bitti, güncel fiyattan yeniden kuruldu.")
     if not serbest:
         if rejim_engel() and acik and GRID_DUSUSTE_KAPAT:
             for z in list(acik):           # piyasa düşüşe geçti: elde kalan basamaklar stop beklenmeden kapatılır
