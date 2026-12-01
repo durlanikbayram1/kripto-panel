@@ -1,0 +1,224 @@
+{
+ "baslik": "2 GÜNÜN ÖZETİ",
+ "seri": [
+  6,
+  6
+ ],
+ "sonraki": "3 Aralık 19:00 · Bölüm 7",
+ "adimlar": [
+  {
+   "t": "Son 2 günün en iyi işlemi: [g]1 dakikada +99,66 TL[/g].",
+   "ses": "Son iki günün en iyi işlemi: bir dakikada, doksan dokuz lira altmış altı kuruş.",
+   "panel": {
+    "tur": "kanca",
+    "s1": "+99,66 TL",
+    "s2": "1 DAKİKA",
+    "renk1": "g",
+    "renk2": "a",
+    "cizgi": "g",
+    "serit": [
+     "MANTRA",
+     "+%5,95",
+     "PATLAMA",
+     "+99,66",
+     "1 dk",
+     "+%8,69 tepe"
+    ]
+   }
+  },
+  {
+   "t": "Hatırlatma: tüm işlemler [a]DEMO HESAPTA[/a], sanal parayla.",
+   "ses": "Hatırlatma: tüm işlemler demo hesapta, sanal parayla.",
+   "panel": {
+    "tur": "demo"
+   }
+  },
+  {
+   "t": "[a]Patlama[/a] stratejim 2 günde [g]21 işlemin 13'ünü[/g] kârla kapattı.",
+   "ses": "Patlama stratejim iki günde yirmi bir işlemin on üçünü kârla kapattı.",
+   "panel": {
+    "tur": "buyuk",
+    "deger": "13 / 21",
+    "renk": "g",
+    "alt": "net +159,88 TL · 5 zarar, 3 başabaş"
+   }
+  },
+  {
+   "t": "İki günün en iyi 4 işlemi, hepsi [g]kârda[/g].",
+   "ses": "İki günün en iyi dört işlemi.",
+   "panel": {
+    "tur": "tablo",
+    "ust": "EN İYİ İŞLEMLER",
+    "alt_ust": "islemler.csv · demo hesap · 30 Kasım + 1 Aralık",
+    "satirlar": [
+     [
+      "MANTRA",
+      "00:21",
+      "+5,95",
+      "+99,66",
+      "KÂR",
+      "g",
+      "patlama · 1 dk"
+     ],
+     [
+      "NIL",
+      "13:34",
+      "+3,47",
+      "+56,79",
+      "KÂR",
+      "g",
+      "patlama · 1,7 dk"
+     ],
+     [
+      "SOPH",
+      "23:09",
+      "+4,01",
+      "+50,97",
+      "KÂR",
+      "g",
+      "momentum · 1,4 dk"
+     ],
+     [
+      "CYBER",
+      "08:16",
+      "+2,37",
+      "+39,78",
+      "KÂR",
+      "g",
+      "patlama · 1,3 dk"
+     ]
+    ]
+   }
+  },
+  {
+   "t": "Grid'de stopu genişlettim. Zararlı işlem oranı [r]%45'ten[/r] [g]%14'e[/g] indi.",
+   "ses": "Grid stratejisinde stopu genişlettim. Zararlı işlem oranı yüzde kırk beşten, yüzde on dörde indi.",
+   "panel": {
+    "tur": "cubuk",
+    "ust": "GRID ZARARLI İŞLEM ORANI",
+    "alt_ust": "stop %1 → %1,5 · önce 22 / sonra 14 işlem",
+    "satirlar": [
+     [
+      "Önce · 22 işlem",
+      45,
+      "%45",
+      "r"
+     ],
+     [
+      "Sonra · 14 işlem",
+      14,
+      "%14",
+      "g"
+     ]
+    ],
+    "not": "Grid sonrası net: +0,23 TL",
+    "not_renk": "g"
+   }
+  },
+  {
+   "t": "Bugün momentuma [a]limit alım[/a] ekledim. İlk 2 işlem [g]kârda[/g].",
+   "ses": "Bugün momentum stratejime limit alım ekledim. İlk iki işlem kârda.",
+   "panel": {
+    "tur": "maddeler",
+    "ust": "YENİ: LİMİT ALIM",
+    "maddeler": [
+     [
+      "Sıçramanın %1,5 altına emir",
+      "a"
+     ],
+     [
+      "15 dakikada dolmazsa iptal",
+      "t"
+     ],
+     [
+      "SOPH +10,11 TL",
+      "g"
+     ],
+     [
+      "PORTAL +6,82 TL",
+      "g"
+     ]
+    ]
+   }
+  },
+  {
+   "t": "Dürüst olayım: 2 günde 208 işlemde net [r]-471,83 TL[/r].",
+   "ses": "Dürüst olayım: iki günde iki yüz sekiz işlemde net sonuç eksi dört yüz yetmiş bir lira.",
+   "panel": {
+    "tur": "kartlar",
+    "ust": "2 GÜN · 208 İŞLEM",
+    "kartlar": [
+     {
+      "ad": "Genel net",
+      "alt": "komisyon dahil",
+      "deger": "-471,83 TL",
+      "renk": "r",
+      "vurgu": true,
+      "seri": [
+       0,
+       -54,
+       -61,
+       -82,
+       -221,
+       -344,
+       -339,
+       -481,
+       -445,
+       -413,
+       -417,
+       -468,
+       -529,
+       -487,
+       -472
+      ]
+     },
+     {
+      "ad": "30 Kasım",
+      "alt": "138 işlem",
+      "deger": "-445,25 TL",
+      "renk": "r"
+     },
+     {
+      "ad": "1 Aralık",
+      "alt": "70 işlem · 18:00'e kadar",
+      "deger": "-26,58 TL",
+      "renk": "a"
+     }
+    ]
+   }
+  },
+  {
+   "t": "En sık zarar nedeni [r]anında geri dönüş[/r]: 92 zararın 64'ü.",
+   "ses": "En sık zarar nedeni, anında geri dönüş: doksan iki zararın altmış dördü."
+  },
+  {
+   "t": "Limit alım tam da bunun için. [a]20 işlem[/a] sonra önce ve sonrayı karşılaştıracağım.",
+   "ses": "Limit alım tam da bunun için. Yirmi işlem sonra, önce ve sonrayı karşılaştıracağım.",
+   "panel": {
+    "tur": "maddeler",
+    "ust": "SIRADAKİ ADIM",
+    "maddeler": [
+     [
+      "Limit alım: 2 / 20 işlem",
+      "a"
+     ],
+     [
+      "Grid: 14 / 20 işlem",
+      "a"
+     ],
+     [
+      "Kötüleşirse geri alıyorum",
+      "t"
+     ]
+    ]
+   }
+  },
+  {
+   "t": "İki günde bir, akşam [a]19:00'da[/a] yeni bölüm!",
+   "ses": "İki günde bir, akşam saat yedide yeni bölüm.",
+   "panel": {
+    "tur": "son"
+   }
+  }
+ ]
+}
