@@ -82,6 +82,9 @@ TEYIT_BEKLEME_SN = 200      # sinyalden sonra teyit için en fazla bekleme (klas
 HIZLI_TEYIT_KONTROL = 3     # hızlı teyit: canlı fiyat art arda bu kadar kontrolde (5 sn arayla) sıçramayı korursa al
 HIZLI_TEYIT_MAX_SN = 60     # hızlı teyit bu sürede gelmezse sinyal iptal
 KOVALAMA_MAX_YUZDE = 0.5    # teyit sırasında fiyat sinyal fiyatının bu kadar üstüne kaçtıysa alma (tepeden girme)
+GERI_CEKILME_YUZDE = 1.5    # 'gcl' açıkken: sinyalden sonra hemen alınmaz, sinyal fiyatının bu kadar altına limit alış emri konur
+GERI_CEKILME_DK = 15        # limit alış emri bu sürede dolmazsa iptal (01.12: geri test 14 gün, işlem başı -%0,375 → ~-%0,1)
+GERI_CEKILME_MAKS_EMIR = 10 # aynı anda bekleyen en fazla limit alış emri
 MIN_POTANSIYEL_YUZDE = 1.0  # tahmini hareket bundan küçükse alınmaz (komisyonu karşılamaz)
 IZ_BASLAT_YUZDE = 1.5       # pozisyon bu kadar kâra geçince iz süren stop devreye girer
 IZ_MESAFE_YUZDE = 0.75      # stop, görülen en yüksek fiyatın bu kadar altında takip eder
@@ -888,7 +891,8 @@ def panel_verisi(profiller, calisiyor=True, son_fiyatlar=None):
                 "bs": ay.get("bs", 1), "fit": ay.get("fit", 1), "gec": ay.get("gec", 1), "lik": ay.get("lik", 1),
                 "cm": CIKIS_MODU, "ib": IZ_BASLAT_YUZDE, "im": IZ_MESAFE_YUZDE,
                 "tey": ay.get("tey", 1), "pot": ay.get("pot", 1), "tm": ay.get("tm", 0), "mb": ay.get("mb", 1),
-                "hzt": ay.get("hzt", 1), "kov": ay.get("kov", 1), "gs": ay.get("gs", 1)},
+                "hzt": ay.get("hzt", 1), "kov": ay.get("kov", 1), "gs": ay.get("gs", 1),
+                "gcl": ay.get("gcl", 1), "le": len(g.get("LIMIT_EMIR", {}))},
          "fe": g.get("ELENEN", {})}
     ham = json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return base64.urlsafe_b64encode(zlib.compress(ham, 9)).decode().rstrip("=")
@@ -909,8 +913,8 @@ KLAVYE = "UYGULAMA"   # yaz(..., klavye=KLAVYE) → mesaja güncel verili uygula
 KLAVYEYI_KALDIR = {"remove_keyboard": True}
 AYAR = {"hs": "dengeli", "zl": GUNLUK_ZARAR_LIMITI, "bil": ISLEM_BILDIRIMI, "oz": OZET_ARALIGI_SAAT, "zd": 0,
         "bs": 1, "fit": 1, "gec": 1, "lik": 1, "tey": 1, "pot": 1, "rej": 1, "st_m": 1, "st_g": 1, "st_d": 1, "st_p": 1,
-        "cm": "takip", "tm": 100, "mb": 0, "sv": 4, "hzt": 1, "kov": 1}
-ELENEN = {"tarih": None, "fit": 0, "gec": 0, "lik": 0, "tey": 0, "pot": 0, "rej": 0, "mb": 0, "kov": 0}    # bugün filtrelere takılan sinyal sayısı
+        "cm": "takip", "tm": 100, "mb": 0, "sv": 4, "hzt": 1, "kov": 1, "gcl": 1}
+ELENEN = {"tarih": None, "fit": 0, "gec": 0, "lik": 0, "tey": 0, "pot": 0, "rej": 0, "mb": 0, "kov": 0, "lim": 0}    # bugün filtrelere takılan sinyal sayısı
 son_radar = []
 son_tarama_ts = 0
 son_huni = [0, 0, 0, 0, 0]     # son tarama: taranan, yükselen, aday, sinyal, bugünkü alım
@@ -1085,7 +1089,7 @@ def filtre_engeli(s):
     """Sinyal alım filtrelerine takılıyor mu? Takılıyorsa nedeni döner (ve günlük sayaç artar)."""
     bugun = simdi().date().isoformat()
     if ELENEN.get("tarih") != bugun:
-        ELENEN.update(tarih=bugun, fit=0, gec=0, lik=0, tey=0, pot=0, rej=0, mb=0, kov=0)
+        ELENEN.update(tarih=bugun, fit=0, gec=0, lik=0, tey=0, pot=0, rej=0, mb=0, kov=0, lim=0)
     if not AYAR.get("st_m", 1):
         return "kapali"
     if globals().get("rejim_engel", lambda: False)():
@@ -1120,6 +1124,10 @@ def _coin_isle(coin, mumlar, yeni_giris):
     if not yeni_giris or not s:
         return s
     bos_yer = any(p.serbest() and coin not in p.acik_coinler() and time.time() >= p.bekleme.get(coin, 0) for p in profiller)
+    # 0) Bekleyen geri çekilme limit alış emri: doldu mu, süresi bitti mi?
+    if coin in LIMIT_EMIR:
+        _limit_kontrol(coin, mumlar, bos_yer)
+        return s
     # 1) Teyit bekleyen sinyal: sinyal mumundan sonra yeni bir mum kapandı mı, sıçramayı korudu mu?
     b = BEKLEYEN.get(coin)
     if b and AYAR.get("hzt", 1):
@@ -1167,6 +1175,9 @@ def _coin_isle(coin, mumlar, yeni_giris):
             s["sinyal"] = False
             s["elendi"] = engel
             return s
+        if AYAR.get("gcl", 1):
+            _limit_emir_koy(coin, mumlar, s)
+            return s
         if AYAR.get("tey", 1):
             son = mumlar[-2]
             BEKLEYEN[coin] = {"t": son["t"], "orta": (son["o"] + son["c"]) / 2, "s": dict(s), "zaman": time.time(),
@@ -1177,33 +1188,84 @@ def _coin_isle(coin, mumlar, yeni_giris):
     return s
 
 BEKLEYEN = {}     # teyit bekleyen sinyaller: coin -> {t: sinyal mumu, orta: mumun ortası, s: sinyal, zaman}
+LIMIT_EMIR = {}   # geri çekilme limit alış emirleri: coin -> {fiyat, t0: emir anındaki canlı mumun açılışı, zaman, bitis, s, ht}
 
-def _alim_yap(coin, mumlar, s):
-    """Hedef tahmini yapar, potansiyel yetersizse almaz; değilse alır ve bildirir."""
-    if not AYAR.get("st_m", 1) or globals().get("rejim_engel", lambda: False)():
-        return None
-    if momentum_rejim_engeli():                      # teyit beklerken piyasa yükselişten çıktıysa alma
-        ELENEN["mb"] = ELENEN.get("mb", 0) + 1
+def _limit_emir_koy(coin, mumlar, s):
+    """Sıçrama sinyali: tepeden almak yerine sinyal fiyatının GERI_CEKILME_YUZDE altına limit alış emri koyar."""
+    if len(LIMIT_EMIR) >= GERI_CEKILME_MAKS_EMIR:
         return None
     try:
-        uzun = mumlari_al(coin + "TRY", 120)         # direnç için daha uzun geçmiş
+        uzun = mumlari_al(coin + "TRY", 120)
     except Exception:
         uzun = mumlar
     ht = hedef_tahmini(uzun, s["fiyat"], s.get("degisim", 0))
     if AYAR.get("pot", 1) and ht["tahmin"] is not None and ht["tahmin"] < MIN_POTANSIYEL_YUZDE:
         ELENEN["pot"] = ELENEN.get("pot", 0) + 1
         return None
+    e = {"fiyat": s["fiyat"] * (1 - GERI_CEKILME_YUZDE / 100), "t0": mumlar[-1]["t"], "zaman": time.time(),
+         "bitis": time.time() + GERI_CEKILME_DK * 60, "s": dict(s), "ht": ht}
+    LIMIT_EMIR[coin] = e
+    print(f"📥 Momentum {coin}: sıçrama {s.get('degisim', 0):+.2f}% · {fiyat(s['fiyat'])} yerine {fiyat(e['fiyat'])} "
+          f"(-%{GERI_CEKILME_YUZDE:g}) limit alış emri, {GERI_CEKILME_DK} dk geçerli")
+    return e
+
+def _limit_kontrol(coin, mumlar, bos_yer):
+    """Limit alış emri: emirden sonra fiyat limit seviyesine indiyse limit fiyatından (maker) alınır.
+    Emrin konduğu dakikanın mumunda sadece anlık fiyata bakılır (mumun dibi emirden önce gelmiş olabilir)."""
+    e = LIMIT_EMIR.get(coin)
+    if not e:
+        return None
+    if not AYAR.get("gcl", 1) or not AYAR.get("st_m", 1):
+        del LIMIT_EMIR[coin]
+        return None
+    dolum_m = None
+    for i, m in enumerate(mumlar):
+        if m["t"] < e["t0"] or m["t"] > e["bitis"] * 1000:
+            continue
+        alt = m["c"] if (m["t"] == e["t0"] or i == len(mumlar) - 1) else m["l"]
+        if alt <= e["fiyat"]:
+            dolum_m = m
+            break
+    if dolum_m is None:
+        if time.time() > e["bitis"]:
+            del LIMIT_EMIR[coin]
+            ELENEN["lim"] = ELENEN.get("lim", 0) + 1
+        return None
+    del LIMIT_EMIR[coin]
+    if not bos_yer:
+        return None
+    sg = dict(e["s"], fiyat=e["fiyat"], teyit_sn=round(time.time() - e["zaman"]))
+    return _alim_yap(coin, mumlar, sg, maker=True, ht=e["ht"], mum_t=dolum_m["t"])
+
+def _alim_yap(coin, mumlar, s, maker=False, ht=None, mum_t=None):
+    """Hedef tahmini yapar, potansiyel yetersizse almaz; değilse alır ve bildirir.
+    maker=True: geri çekilme limit emri doldu (limit fiyatından, kaymasız, maker komisyonu; ht önceden hesaplandı)."""
+    if not AYAR.get("st_m", 1) or globals().get("rejim_engel", lambda: False)():
+        return None
+    if momentum_rejim_engeli():                      # teyit beklerken piyasa yükselişten çıktıysa alma
+        ELENEN["mb"] = ELENEN.get("mb", 0) + 1
+        return None
+    if ht is None:
+        try:
+            uzun = mumlari_al(coin + "TRY", 120)         # direnç için daha uzun geçmiş
+        except Exception:
+            uzun = mumlar
+        ht = hedef_tahmini(uzun, s["fiyat"], s.get("degisim", 0))
+        if AYAR.get("pot", 1) and ht["tahmin"] is not None and ht["tahmin"] < MIN_POTANSIYEL_YUZDE:
+            ELENEN["pot"] = ELENEN.get("pot", 0) + 1
+            return None
     for p in profiller:
         if p.serbest() and coin not in p.acik_coinler() and time.time() >= p.bekleme.get(coin, 0):
-            bilgi = giris_bilgisi(coin, s, "OTO")
+            bilgi = giris_bilgisi(coin, s, "LIMIT" if maker else "OTO")
             bilgi.update(ht, teyit_sn=s.get("teyit_sn"))
-            poz = p.gir(coin, s["fiyat"], mumlar[-1]["t"], bilgi)
+            poz = p.gir(coin, s["fiyat"], mum_t if mum_t is not None else mumlar[-1]["t"], bilgi, maker=maker)
             if poz:
                 alim_say()
                 tah = f"Tahmini hedef: {fiyat(poz['giris_fiyati'] * (1 + ht['tahmin'] / 100))} (+%{ht['tahmin']:g})" if ht["tahmin"] else ""
-                bildir(f"🟢 ALIŞ (demo, otomatik) | {p.ad}\n{coin}: {fiyat(poz['giris_fiyati'])} TL · Tutar: {tl(poz['tutar'])}\n"
+                bildir(f"🟢 ALIŞ (demo, otomatik{', limit' if maker else ''}) | {p.ad}\n{coin}: {fiyat(poz['giris_fiyati'])} TL · Tutar: {tl(poz['tutar'])}\n"
                     f"Sıçrama: {s['degisim']:+.2f}% | Hacim: {s['hacim_kat']:.1f}x"
-                    + (f" | Teyit: {s['teyit_sn']} sn" if s.get("teyit_sn") else "") + "\n"
+                    + (f" | Geri çekilmede alındı (sinyalin %{GERI_CEKILME_YUZDE:g} altı, {s.get('teyit_sn', 0)} sn bekledi)".replace(".", ",") if maker
+                       else f" | Teyit: {s['teyit_sn']} sn" if s.get("teyit_sn") else "") + "\n"
                     + (f"Takip stop: tepenin %{poz['iz_mesafe']:g} altı · Stop: {fiyat(poz['stop'])}" + (f"\n{tah} (satış hedefi değil)" if tah else "")
                        if poz.get("takip") else
                        tah + f" | Stop: {fiyat(poz['stop'])}" if poz.get("oto") else
@@ -1233,7 +1295,7 @@ def pozisyonlari_kontrol():
             continue
         _coin_isle(c, m, False)
     if otomatik:
-        for c in list(BEKLEYEN):
+        for c in list(dict.fromkeys(list(LIMIT_EMIR) + list(BEKLEYEN))):
             try:
                 m = mumlari_al(c + "TRY", 40)
             except Exception:
@@ -1245,6 +1307,8 @@ def bayat_temizle():
     Kâr/zarar yazılmadan iptal edilir; para ve alış komisyonu hesaba geri döner, CSV'ye işlem yazılmaz."""
     for c in [c for c in list(BEKLEYEN) if c in BAYAT]:
         del BEKLEYEN[c]
+    for c in [c for c in list(LIMIT_EMIR) if c in BAYAT]:
+        del LIMIT_EMIR[c]
     for p in hesaplar():
         for z in [z for z in p.pozisyonlar if z["coin"] in BAYAT]:
             p.pozisyonlar.remove(z)
@@ -1273,7 +1337,7 @@ def tara(yeni_giris=True, detay=0):
     else:
         sirali = []
         adaylar = list(COINLER)          # toplu veri yoksa hepsine tek tek bakılır (daha yavaş)
-    incelenecek = list(dict.fromkeys(acik + list(BEKLEYEN) + adaylar))
+    incelenecek = list(dict.fromkeys(acik + list(LIMIT_EMIR) + list(BEKLEYEN) + adaylar))
     bilgiler = {}
     for coin in incelenecek:
         try:
@@ -1506,7 +1570,7 @@ def ayar_uygula(ad, deger):
         AYAR[anahtar] = int(deger[1])
         ad_ = {"m": "🚀 Momentum", "g": "🧱 Grid", "d": "🎣 Dipten alım", "p": "💥 Patlama"}[deger[0]]
         yaz(f"{ad_}: " + ("açık" if AYAR[anahtar] else "durduruldu (yeni alım yok; açık pozisyonlar yönetilmeye devam eder)"), klavye=KLAVYE)
-    elif ad in ("bs", "fit", "gec", "lik", "tey", "pot", "rej", "mb", "hzt", "kov", "gs") and deger in ("0", "1"):
+    elif ad in ("bs", "fit", "gec", "lik", "tey", "pot", "rej", "mb", "hzt", "kov", "gs", "gcl") and deger in ("0", "1"):
         AYAR[ad] = int(deger)
         adlar = {"rej": "🐻 Piyasa rejimi filtresi (düşüşte yeni alım yok)",
                  "mb": "🐂 Momentum sadece yükselişte (yatay/düşüşte momentum alımı yok)","tey": "⏳ Giriş teyidi (sıçrama korunursa al)",
@@ -1515,6 +1579,7 @@ def ayar_uygula(ad, deger):
                  "pot": f"🎯 Potansiyel filtresi (tahmini hareket < %{MIN_POTANSIYEL_YUZDE:g} ise alma)","bs": "🔒 Maliyet kilidi (coin komisyon dahil maliyeti kurtarınca stop maliyete çekilir · zararla kapanmaz)",
                  "fit": f"🕯 Üst fitil filtresi (≥%{UST_FITIL_MAX})",
                  "gs": f"🧱 Grid geniş stop (basamak stopu tepenin %{GRID_TAKIP_YUZDE:g} altı; kapalıysa %1) · yeni basamaklara uygulanır".replace(".", ","),
+                 "gcl": f"📥 Geri çekilmede limit alım (momentum sinyalin %{GERI_CEKILME_YUZDE:g} altına limit emir koyar, {GERI_CEKILME_DK} dk'da dolmazsa iptal; kapalıysa teyitle hemen alır)".replace(".", ","),
                  "gec": f"🏃 Geç giriş filtresi (5dk > %{SICRAMA_MAX_YUZDE:g})",
                  "lik": f"💧 Likidite filtresi (dakikada < {MIN_DK_HACIM_TL:,.0f} TL)".replace(",", ".")}
         yaz(adlar[ad] + (": açık" if AYAR[ad] else ": kapalı"), klavye=KLAVYE)
@@ -2002,6 +2067,7 @@ def yedekten_geri_yukle():
 _eski_sifirla = hesabi_sifirla
 def hesabi_sifirla():
     _eski_sifirla()
+    LIMIT_EMIR.clear()
     durumu_kaydet()
     yedek_al(zorla=True)
 
